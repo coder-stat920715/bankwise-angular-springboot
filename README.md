@@ -34,21 +34,21 @@
 
 ## 1. Live Application Output & UI Walkthrough
 
-> **📁 Repository Asset Setup:** Create a `docs/screenshots/` folder in the root of your repository and place `Bank_1.JPG`, `Bank_2.JPG`, and `Bank_3.JPG` inside it so GitHub renders all three images automatically.
+All screenshots below are loaded directly from the project's [`images/`](./images) directory and demonstrate the live **BankWise Retail Banking Portal** running at `http://localhost:4200` connected to the Spring Boot microservices backend.
 
-### 1.1 Banking Operations Dashboard & Customer Directory (`Bank_1.JPG`)
+### 1.1 Banking Operations Dashboard & Customer Directory
 
-![BankWise Operations Dashboard & Customer Directory](docs/screenshots/Bank_1.JPG)
+![Banking Operations Dashboard and Customer Directory](images/Bank_1.JPG)
 
 * **UI Overview:** Displays the primary **BankWise Retail Banking Portal** dashboard running on `http://localhost:4200` for an authenticated **Relationship Manager (RM)**.
 * **KPI Summary Cards:** Dynamically aggregates real-time telemetry from the backend microservices—showing **Total Customers (`2`)**, **Active Accounts (`2`)**, **Recorded Transactions (`2`)**, and the live **Portfolio Balance (`₹207,000.00`)**—with a manual **Refresh data** trigger.
-* **Customer Directory & Onboarding:** Lists registered customers with auto-generated Customer Information File IDs (`CIF10001` — *Aarav Sharma*, `CIF10002` — *Diya Iyer*), email contacts, and `ACTIVE` KYC badges, alongside an inline **Add customer** form for instant CIF creation.
+* **Customer Directory & Onboarding:** Lists registered customers with auto-generated Customer Information File IDs (`CIF10001` — *Aarav Sharma*, `CIF10002` — *Diya Iyer*), email contacts, and `ACTIVE` KYC status badges, alongside an inline **Add customer** form for instant CIF creation.
 
 ---
 
-### 1.2 Accounts Ledger Overview & Internal Funds Transfer Console (`Bank_2.JPG`)
+### 1.2 Accounts Ledger Overview & Internal Funds Transfer Console
 
-![BankWise Accounts Overview & Fund Transfer Console](docs/screenshots/Bank_2.JPG)
+![Accounts Ledger Overview and Internal Funds Transfer Console](images/Bank_2.JPG)
 
 * **Accounts Table:** Renders active retail accounts mapped to their respective CIF holders—including `1000000001` (*Aarav Sharma*, `SAVINGS`, opening balance `₹125,000.00`, `ACTIVE`) and `1000000002` (*Diya Iyer*, `CURRENT`, opening balance `₹82,000.00`, `ACTIVE`)—with an interactive **History** action link per account.
 * **Internal Funds Transfer Module:** Provides a transactional form to select a **From account** (source), **To account** (destination), **Amount (INR)**, and **Description**, backed by atomic backend validation so that debit and credit operations succeed or roll back together.
@@ -56,9 +56,9 @@
 
 ---
 
-### 1.3 Atomic Fund Transfer Execution & Real-Time Ledger Audit (`Bank_3.JPG`)
+### 1.3 Atomic Fund Transfer Execution & Real-Time Ledger Audit
 
-![BankWise Atomic Transfer & Transaction Ledger History](docs/screenshots/Bank_3.JPG)
+![Atomic Fund Transfer Execution and Real-Time Ledger Audit](images/Bank_3.JPG)
 
 * **Atomic Balance Reconciliation:** Demonstrates the live state immediately after executing an internal fund transfer of **`₹1,000.00`** from Aarav Sharma (`1000000001`) to Diya Iyer (`1000000002`). Both balances update atomically in the database and UI (`1000000001` decreases from `₹125,000.00` to **`₹124,000.00`**, while `1000000002` increases from `₹82,000.00` to **`₹83,000.00`**).
 * **Real-Time Transaction History Audit (`1000000001`):** Clicking **History** on account `1000000001` queries the transaction service and displays a timestamped audit trail featuring the debit entry (`-₹1,000.00` | `Internal transfer` | `TXN-D17FB1BF-695`) above the initial credit entry (`+₹125,000.00` | `Opening balance` | `TXN-OPEN-1001`).
@@ -233,12 +233,12 @@ Each microservice in **BankWise** is engineered as an autonomous bounded context
 
 | Parameter | Architectural Specification |
 | :--- | :--- |
-| **1. Primary Purpose & Key Responsibilities** | Acts as the single unified entry point (Edge Server / Reverse Proxy) for the Angular frontend (`http://localhost:4200`). Handles dynamic path-based routing (`/api/v1/customers/**`, `/api/v1/accounts/**`, `/api/v1/transactions/**`), centralized JWT validation, CORS policy enforcement, distributed rate limiting, `X-Correlation-ID` tracing header injection, and circuit-breaker fallbacks. |
-| **2. Measuring Success (KPIs)** | • Gateway routing overhead latency: **$p_{99} < 15\text{ ms}$**<br>• Availability / Uptime SLA: **$99.99\%$**<br>• HTTP `5xx` Gateway Error Rate: **$< 0.01\%$**<br>• Rate-limit false-positive rejection rate: **$< 0.05\%$** |
-| **3. Data Flow, Response Times & Failure Impact** | **Flow:** `Angular SPA -> Netty Event Loop -> CORS & JWT Filter -> Redis Rate Limiter -> LoadBalancer -> Downstream Microservice`.<br>**Target Response Time:** $10\text{–}20\text{ ms}$ overhead.<br>**Failure Impact:** Critical SPOF if unclustered; mitigated by active-active multi-AZ deployment behind an L4 Cloud Load Balancer and Resilience4j fallback responses (`503 Service Temporarily Unavailable`). |
-| **4. Technologies, Advantages & Limitations** | **Tech:** Spring Cloud Gateway (Project Reactor / Netty), Redis Reactive RateLimiter, Spring Security OAuth2 Resource Server.<br>**Advantages:** Non-blocking reactive I/O handles thousands of concurrent connections with minimal threads; centralizes cross-cutting security.<br>**Limitations:** Incompatible with blocking servlet (`javax/jakarta.servlet`) libraries; debugging reactive filter chains requires structured correlation logging. |
-| **5. Scalability & Performance Targets** | Horizontally stateless; scales automatically via Kubernetes HPA at $> 70\%$ CPU/Memory. Sustained throughput target: **$10,000+$ requests/sec** per pod with $512\text{ MB}$ heap. |
-| **6. Security, Reliability & Compliance** | Enforces TLS 1.3 termination, strict CORS allow-listing (`http://localhost:4200` in dev, production domain in prod), Token Bucket rate limiting (e.g., $50\text{ req/s}$ per IP/user), and strips internal downstream headers before returning responses. |
+| **1. Primary Purpose & Key Responsibilities** | Acts as the single unified entry point for the Angular SPA (`localhost:4200`). Handles dynamic path-based routing (`/api/v1/**`), centralized CORS policy enforcement, JWT signature verification, Redis-backed Token Bucket rate limiting, and correlation ID (`X-Correlation-ID`) injection for distributed tracing. |
+| **2. Measuring Success (KPIs)** | • Gateway routing overhead: **$< 15\text{ ms}$** at $p_{99}$<br>• Request success rate (non-5xx): **$99.99\%$**<br>• Rate-limit rejection accuracy on burst attacks: **$100\%$**<br>• Cache hit rate for public JWKS keys: **$> 99.5\%$** |
+| **3. Data Flow, Response Times & Failure Impact** | **Flow:** Angular SPA $\rightarrow$ Netty Event Loop $\rightarrow$ CORS & JWT Filter $\rightarrow$ Redis Rate Limiter $\rightarrow$ Eureka LoadBalancer (`lb://service-name`) $\rightarrow$ Downstream Microservice.<br>**Response Time:** $5\text{ ms} - 12\text{ ms}$ internal routing latency.<br>**Failure Impact:** **Critical (Total Outage)** if all instances fail; mitigated via multi-AZ active-active deployment behind an AWS ALB / NGINX Ingress. |
+| **4. Technologies, Advantages & Limitations** | **Tech:** Spring Cloud Gateway, Project Reactor (Netty), Redis Reactive, Resilience4j.<br>**Advantages:** Non-blocking reactive I/O handles thousands of concurrent Angular HTTP streams with minimal threads.<br>**Limitations:** Prohibits blocking JDBC calls inside custom gateway filters; requires reactive programming expertise. |
+| **5. Scalability & Performance Targets** | **Target:** $10,000+$ requests/sec per node.<br>**Scaling:** Stateless horizontal auto-scaling (HPA) triggered at $65\%$ CPU or Netty connection pool saturation. |
+| **6. Security, Reliability & Compliance** | Enforces TLS 1.3 termination, strict CORS allow-listing (`http://localhost:4200` in dev, production domain in prod), strips internal headers, and logs all edge access events for PCI-DSS & SOC2 auditability. |
 
 ---
 
@@ -246,12 +246,12 @@ Each microservice in **BankWise** is engineered as an autonomous bounded context
 
 | Parameter | Architectural Specification |
 | :--- | :--- |
-| **1. Primary Purpose & Key Responsibilities** | Provides dynamic service registration/discovery (eliminating hardcoded service hostnames/ports) alongside centralized, Git-backed externalized configuration management across environments (`dev`, `qa`, `prod`). |
-| **2. Measuring Success (KPIs)** | • Service heartbeat registration latency: **$< 2\text{ seconds}$**<br>• Stale instance eviction time: **$< 15\text{ seconds}$**<br>• Config refresh propagation time (`/actuator/refresh`): **$< 5\text{ seconds}$** |
-| **3. Data Flow, Response Times & Failure Impact** | **Flow:** Microservices pull `application.yml` properties on startup from Config Server, register with Eureka every $10\text{ s}$, and cache the registry locally every $30\text{ s}$.<br>**Target Response Time:** $< 50\text{ ms}$.<br>**Failure Impact:** **Low-to-Moderate** short-term impact because clients rely on local registry caches; new auto-scaled pods cannot join until Eureka recovers. |
-| **4. Technologies, Advantages & Limitations** | **Tech:** Netflix Eureka Server, Spring Cloud Config Server, Git Backend, Spring Cloud Bus.<br>**Advantages:** Zero-downtime dynamic scaling and secret rotation without rebuilding JARs.<br>**Limitations:** Self-preservation mode in Eureka can temporarily retain dead instances during network partitions unless tuned properly. |
-| **5. Scalability & Performance Targets** | Deployed as a peer-aware 2-node cluster for high availability; handles $500+$ microservice heartbeats/sec with minimal CPU footprint. |
-| **6. Security, Reliability & Compliance** | Secured via HTTP Basic / mTLS authentication between microservices and the registry; sensitive database and JWT secrets encrypted at rest using symmetric/asymmetric JCE cipher keys. |
+| **1. Primary Purpose & Key Responsibilities** | Provides dynamic service registration/discovery (Netflix Eureka) so services locate each other without hardcoded IPs, paired with Spring Cloud Config Server to externalize environment-specific YAML configurations and encrypted secrets across microservices. |
+| **2. Measuring Success (KPIs)** | • Service registration & heartbeat latency: **$< 500\text{ ms}$**<br>• Stale instance eviction time: **$< 15\text{ seconds}$**<br>• Dynamic config refresh propagation (`/actuator/refresh`): **$< 2\text{ seconds}$** |
+| **3. Data Flow, Response Times & Failure Impact** | **Flow:** Microservice boots $\rightarrow$ Pulls YAML from Config Server $\rightarrow$ Registers IP/Port with Eureka $\rightarrow$ Sends heartbeats every $10\text{s}$.<br>**Response Time:** $< 20\text{ ms}$ for registry queries.<br>**Failure Impact:** **Low-to-Medium (Graceful Degradation)** — Existing services continue routing using local Eureka client registry caches even if the Eureka server temporarily restarts. |
+| **4. Technologies, Advantages & Limitations** | **Tech:** Spring Cloud Netflix Eureka, Spring Cloud Config, Git Backend, Spring Cloud Bus.<br>**Advantages:** Zero-downtime rolling deployments and centralized credential rotation.<br>**Limitations:** Eventual consistency window ($10\text{s}-30\text{s}$) during rapid container scale-up/scale-down events. |
+| **5. Scalability & Performance Targets** | **Target:** Supports $500+$ microservice instances with $< 512\text{ MB}$ JVM heap footprint per registry node.<br>**Scaling:** Peer-to-peer Eureka cluster replication across availability zones. |
+| **6. Security, Reliability & Compliance** | Mutual TLS (mTLS) / HTTP Basic Auth required for `/eureka/**` registration endpoints; sensitive database passwords encrypted at rest using symmetric/asymmetric JCE cipher keys (`{cipher}...`). |
 
 ---
 
@@ -259,25 +259,25 @@ Each microservice in **BankWise** is engineered as an autonomous bounded context
 
 | Parameter | Architectural Specification |
 | :--- | :--- |
-| **1. Primary Purpose & Key Responsibilities** | Manages authentication, Role-Based Access Control (`ROLE_RELATIONSHIP_MANAGER`, `ROLE_CUSTOMER`, `ROLE_ADMIN`), OAuth2/JWT access & refresh token issuance, password hashing, and token revocation. |
-| **2. Measuring Success (KPIs)** | • Login & JWT issuance latency: **$p_{95} < 120\text{ ms}$**<br>• Token validation success rate: **$99.99\%$**<br>• Brute-force account lockout accuracy: **$100\%$** after 5 failed attempts |
-| **3. Data Flow, Response Times & Failure Impact** | **Flow:** `Angular Login -> AuthController -> AuthenticationManager -> BCrypt Verify -> Issue RS256 JWT + Store Refresh Token in Redis`.<br>**Target Response Time:** $80\text{–}150\text{ ms}$ (deliberately bounded by BCrypt work factor).<br>**Failure Impact:** Blocks new user logins and token refreshes; existing active sessions remain valid until short-lived JWT expiry ($15\text{ min}$). |
-| **4. Technologies, Advantages & Limitations** | **Tech:** Spring Security 6, JJWT / Nimbus JOSE+JWT, PostgreSQL, Redis (token blacklist), BCrypt.<br>**Advantages:** Stateless RS256 JWTs enable downstream services to verify claims via public keys without calling `auth-service` on every request.<br>**Limitations:** Immediate logout requires checking a Redis revocation list, adding a $1\text{–}2\text{ ms}$ Redis lookup at the gateway. |
-| **5. Scalability & Performance Targets** | Stateless container pods scale horizontally; supports **$2,500+$ concurrent authentications/sec** backed by connection-pooled PostgreSQL (`HikariCP`). |
-| **6. Security, Reliability & Compliance** | OWASP ASVS compliant: BCrypt password hashing (cost factor 12), short-lived access tokens ($15\text{ min}$), rotating HTTP-only refresh tokens, and full audit logging of login events for PCI-DSS / SOC2 compliance. |
+| **1. Primary Purpose & Key Responsibilities** | Manages Relationship Manager (RM) and Retail Customer authentication, Role-Based Access Control (`ROLE_RM`, `ROLE_ADMIN`, `ROLE_CUSTOMER`), short-lived RS256 JWT issuance, refresh token rotation, and immediate session revocation via Redis blacklisting. |
+| **2. Measuring Success (KPIs)** | • Login & token generation latency: **$< 120\text{ ms}$** (includes BCrypt hashing)<br>• Token verification latency: **$< 5\text{ ms}$**<br>• Brute-force account lockout accuracy: **$100\%$** after 5 failed attempts |
+| **3. Data Flow, Response Times & Failure Impact** | **Flow:** `POST /api/v1/auth/login` $\rightarrow$ Validate credentials $\rightarrow$ Verify RBAC roles $\rightarrow$ Sign RS256 JWT + store Refresh Token in Redis $\rightarrow$ Return tokens.<br>**Response Time:** $80\text{ ms} - 140\text{ ms}$.<br>**Failure Impact:** **High** for new logins; active sessions remain uninterrupted until JWT expiration ($15\text{ mins}$). |
+| **4. Technologies, Advantages & Limitations** | **Tech:** Spring Security 6, JJWT (`io.jsonwebtoken`), BCrypt (cost factor 12), PostgreSQL, Redis.<br>**Advantages:** Stateless JWT validation eliminates database bottlenecks on every banking API call.<br>**Limitations:** Compromised access tokens remain valid until expiry unless checked against Redis revocation list. |
+| **5. Scalability & Performance Targets** | **Target:** $2,500$ concurrent logins/sec.<br>**Scaling:** Stateless pods backed by Redis Cluster and read-replica user credential tables. |
+| **6. Security, Reliability & Compliance** | Passwords salted & hashed with BCrypt; OWASP ASVS Level 2 compliant; prevents credential stuffing via IP + Username exponential backoff; full audit trail of login IPs and timestamps. |
 
 ---
 
-### 4.4 Customer & CIF Service (`customer-service`)
+### 4.4 Customer & KYC Service (`customer-service`)
 
 | Parameter | Architectural Specification |
 | :--- | :--- |
-| **1. Primary Purpose & Key Responsibilities** | Owns the customer domain lifecycle: creating new customer records from the **Customer Directory** (`Add customer`), generating sequential Customer Information File IDs (`CIF10001`, `CIF10002`, ...), managing KYC verification statuses (`ACTIVE`, `PENDING_KYC`, `SUSPENDED`), and serving directory metrics (`Total customers`). |
-| **2. Measuring Success (KPIs)** | • Customer creation (`POST /customers`) latency: **$p_{95} < 90\text{ ms}$**<br>• Directory search/list (`GET /customers`) latency: **$p_{95} < 50\text{ ms}$**<br>• Duplicate email/CIF prevention accuracy: **$100\%$** |
-| **3. Data Flow, Response Times & Failure Impact** | **Flow:** `Angular Customer Form -> POST /api/v1/customers -> Validate Email Uniqueness -> Generate CIF Sequence -> Save PostgreSQL -> Emit CustomerCreatedEvent`.<br>**Target Response Time:** $< 80\text{ ms}$.<br>**Failure Impact:** Prevents onboarding new customers or loading the Customer Directory table; existing account transfers continue unaffected. |
-| **4. Technologies, Advantages & Limitations** | **Tech:** Spring Boot Web, Spring Data JPA, Hibernate, PostgreSQL, MapStruct, Bean Validation (`@Email`, `@NotBlank`).<br>**Advantages:** Clean domain encapsulation; DTO projection avoids over-fetching sensitive PII fields.<br>**Limitations:** Cross-service joins (e.g., displaying customer names alongside account numbers) require API composition or materialized read views. |
-| **5. Scalability & Performance Targets** | Indexed on `cif_number` and `email`; supports **$3,000+$ reads/sec** and **$800+$ customer registrations/sec**. |
-| **6. Security, Reliability & Compliance** | Enforces PII data masking in application logs (`aar***@example.com`), field-level encryption for national ID documents, and GDPR/DPDP Act data retention policies. |
+| **1. Primary Purpose & Key Responsibilities** | Owns the Customer Master Domain. Handles Relationship Manager customer onboarding (**Add customer** workflow), generates unique sequential Customer Information File IDs (`CIF10001`, `CIF10002`, etc.), tracks KYC verification status (`ACTIVE`, `PENDING`, `SUSPENDED`), and serves the Customer Directory. |
+| **2. Measuring Success (KPIs)** | • `GET /api/v1/customers` directory fetch latency: **$< 40\text{ ms}$**<br>• New CIF onboarding latency: **$< 150\text{ ms}$**<br>• Duplicate email/identity prevention accuracy: **$100\%$** |
+| **3. Data Flow, Response Times & Failure Impact** | **Flow:** RM submits Full Name & Email $\rightarrow$ Validate uniqueness $\rightarrow$ Generate `CIF` sequence $\rightarrow$ Persist customer with `ACTIVE` KYC status $\rightarrow$ Publish `CustomerCreatedEvent` to Kafka.<br>**Response Time:** $35\text{ ms} - 90\text{ ms}$.<br>**Failure Impact:** **Medium** — Halts new customer creation and directory listing, while existing account transfers continue operating independently. |
+| **4. Technologies, Advantages & Limitations** | **Tech:** Spring Boot Web, Spring Data JPA, Hibernate Validator, PostgreSQL, Apache Kafka.<br>**Advantages:** Strict isolation of Personally Identifiable Information (PII) into a dedicated database schema.<br>**Limitations:** Requires asynchronous event propagation or Feign lookups when Account Service needs customer display names. |
+| **5. Scalability & Performance Targets** | **Target:** $3,000$ reads/sec, $500$ writes/sec.<br>**Scaling:** Indexed `cif_number` and `email` columns with Hibernate L2 cache / Redis caching for frequent directory lookups. |
+| **6. Security, Reliability & Compliance** | GDPR / DPDP Act compliant PII storage; field-level encryption for sensitive government IDs; strict validation against XSS/SQL injection on customer name and email inputs. |
 
 ---
 
@@ -285,12 +285,12 @@ Each microservice in **BankWise** is engineered as an autonomous bounded context
 
 | Parameter | Architectural Specification |
 | :--- | :--- |
-| **1. Primary Purpose & Key Responsibilities** | Manages bank accounts (`SAVINGS`, `CURRENT`), 10-digit account numbers (`1000000001`, `1000000002`), account status lifecycle (`ACTIVE`, `FROZEN`), portfolio balance aggregation (`₹207,000.00`), and concurrency-safe atomic debit/credit balance mutations. |
-| **2. Measuring Success (KPIs)** | • Balance inquiry latency: **$p_{99} < 40\text{ ms}$**<br>• Ledger consistency / Zero negative-balance race conditions: **$100\%$**<br>• Atomic debit/credit execution latency: **$p_{95} < 75\text{ ms}$** |
-| **3. Data Flow, Response Times & Failure Impact** | **Flow:** `Transaction Service (Feign) -> POST /api/v1/accounts/internal/transfer-entries -> Acquire Pessimistic Write Lock (ordered by Account ID to prevent deadlocks) -> Verify Sufficient Balance -> Update Both Balances in Single ACID Transaction`.<br>**Target Response Time:** $40\text{–}75\text{ ms}$.<br>**Failure Impact:** **High** — halts balance views and fund transfers; mitigated via multi-node clustering and database read replicas for dashboard queries. |
-| **4. Technologies, Advantages & Limitations** | **Tech:** Spring Boot, Spring Data JPA, PostgreSQL (`SERIALIZABLE` / `PESSIMISTIC_WRITE`), `BigDecimal` (`NUMERIC(19,4)`).<br>**Advantages:** Strict `BigDecimal` arithmetic eliminates IEEE-754 floating-point rounding errors; deterministic lock ordering prevents deadlocks under concurrent transfers.<br>**Limitations:** High lock contention on hot merchant accounts if thousands of simultaneous transfers hit the exact same account row. |
-| **5. Scalability & Performance Targets** | Partitioned ledger tables by account range; sustains **$5,000+$ balance reads/sec** and **$1,200+$ concurrent balance mutations/sec**. |
-| **6. Security, Reliability & Compliance** | Double-entry accounting invariants enforced at DB level (`CHECK (balance >= 0)`), immutable audit trail of every balance delta, and strict internal-only mTLS/network policy on `/internal/**` endpoints. |
+| **1. Primary Purpose & Key Responsibilities** | Manages retail bank accounts (`SAVINGS`, `CURRENT`), generates 10-digit account numbers (`1000000001`, `1000000002`), calculates aggregate portfolio balances (`₹207,000.00`), and executes **ACID-compliant atomic balance debits and credits** using pessimistic database locks. |
+| **2. Measuring Success (KPIs)** | • Balance inquiry latency: **$< 30\text{ ms}$**<br>• Atomic debit/credit execution latency: **$< 60\text{ ms}$**<br>• Ledger reconciliation discrepancy rate: **$0.000\%$** (Zero negative balances or lost updates) |
+| **3. Data Flow, Response Times & Failure Impact** | **Flow:** Receives internal debit/credit request $\rightarrow$ Acquires `PESSIMISTIC_WRITE` lock in deterministic account-number order (prevents deadlocks) $\rightarrow$ Verifies `availableBalance >= amount` $\rightarrow$ Updates balances $\rightarrow$ Commits transaction.<br>**Response Time:** $25\text{ ms} - 65\text{ ms}$.<br>**Failure Impact:** **Critical** for financial mutations; protected by multi-node active-passive DB failover and connection pooling (HikariCP). |
+| **4. Technologies, Advantages & Limitations** | **Tech:** Spring Boot, Spring Data JPA (`@Lock(LockModeType.PESSIMISTIC_WRITE)`), `BigDecimal` arithmetic, PostgreSQL (`SERIALIZABLE`/`REPEATABLE_READ`).<br>**Advantages:** Eliminates race conditions and double-spending under high concurrency.<br>**Limitations:** Row-level locking can introduce lock contention on high-frequency merchant accounts if not partitioned. |
+| **5. Scalability & Performance Targets** | **Target:** $5,000$ balance reads/sec; $1,200$ atomic balance updates/sec.<br>**Scaling:** Read-replicas for portfolio aggregation queries; primary writer node tuned with HikariCP (`maximum-pool-size=30`). |
+| **6. Security, Reliability & Compliance** | Prohibits floating-point (`double`/`float`) currency math in favor of `BigDecimal(19, 2)`; enforces non-negative balance check constraints at the database level; maintains optimistic version columns (`@Version`). |
 
 ---
 
@@ -298,12 +298,12 @@ Each microservice in **BankWise** is engineered as an autonomous bounded context
 
 | Parameter | Architectural Specification |
 | :--- | :--- |
-| **1. Primary Purpose & Key Responsibilities** | Orchestrates **Internal Funds Transfers** between accounts, generates unique human-readable transaction reference IDs (`TXN-D17FB1BF-695`, `TXN-OPEN-1001`), enforces idempotency to prevent double-spending on network retries, and serves chronological per-account **Transaction History** ledgers. |
-| **2. Measuring Success (KPIs)** | • End-to-end internal transfer completion time: **$p_{95} < 180\text{ ms}$**<br>• Transaction history query latency: **$p_{95} < 60\text{ ms}$**<br>• Duplicate payment prevention rate: **$100\%$** via `Idempotency-Key` |
-| **3. Data Flow, Response Times & Failure Impact** | **Flow:** `Angular Submit Transfer -> Check Redis Idempotency Key -> Create PENDING Ledger Record -> Synchronous Feign Call to Account Service -> Mark COMPLETED -> Persist Outbox Event -> Return 201 Created`.<br>**Target Response Time:** $120\text{–}180\text{ ms}$.<br>**Failure Impact:** Prevents new transfers; if `Account Service` times out, Saga compensation rolls back or marks the transaction `FAILED` cleanly without leaving orphaned debits. |
-| **4. Technologies, Advantages & Limitations** | **Tech:** Spring Boot, OpenFeign, Resilience4j (Circuit Breaker + Retry), Redis, PostgreSQL, Transactional Outbox.<br>**Advantages:** Guarantees exactly-once financial processing semantics even if a user double-clicks "Submit transfer" or experiences flaky mobile connectivity.<br>**Limitations:** Distributed Saga coordination introduces higher code complexity than a monolithic database transaction. |
-| **5. Scalability & Performance Targets** | Horizontally scalable stateless workers; composite DB index on `(account_number, created_at DESC)` ensures $O(\log N)$ history retrieval even at $100\text{M}+$ ledger rows. |
-| **6. Security, Reliability & Compliance** | Enforces source-account ownership validation, daily transfer velocity limits, mandatory `X-Idempotency-Key` UUID header, and immutable append-only transaction records (no `DELETE` or `UPDATE` on historical entries). |
+| **1. Primary Purpose & Key Responsibilities** | Orchestrates end-to-end **Internal Funds Transfers** (`From account` $\rightarrow$ `To account`), generates unique transaction references (`TXN-D17FB1BF-695`), enforces idempotency to prevent duplicate transfers on network retries, records double-entry debit (`-₹1,000.00`) and credit (`+₹1,000.00`) ledger entries, and serves chronological **Transaction History**. |
+| **2. Measuring Success (KPIs)** | • End-to-end internal transfer latency: **$< 180\text{ ms}$** at $p_{95}$<br>• Transaction history query latency: **$< 45\text{ ms}$**<br>• Duplicate transfer prevention rate: **$100\%$** via `X-Idempotency-Key` |
+| **3. Data Flow, Response Times & Failure Impact** | **Flow:** Receive `POST /api/v1/transfers` $\rightarrow$ Check Redis idempotency key $\rightarrow$ Persist `PENDING` transaction (`TXN-...`) $\rightarrow$ Call `account-service` atomic transfer endpoint via Feign $\rightarrow$ Update status to `COMPLETED` & save Outbox event $\rightarrow$ Return receipt.<br>**Response Time:** $90\text{ ms} - 180\text{ ms}$.<br>**Failure Impact:** **High** — Circuit breaker (Resilience4j) trips cleanly if `account-service` degrades, preventing hanging threads and rolling back `PENDING` records. |
+| **4. Technologies, Advantages & Limitations** | **Tech:** Spring Boot, Spring Cloud OpenFeign, Resilience4j (Circuit Breaker + Retry), Redis, PostgreSQL, Transactional Outbox.<br>**Advantages:** Clean separation between immutable transaction audit logs and mutable account balances.<br>**Limitations:** Distributed coordination across services requires strict compensation logic if downstream timeouts occur. |
+| **5. Scalability & Performance Targets** | **Target:** $1,500$ concurrent fund transfers/sec; $4,000$ transaction history queries/sec.<br>**Scaling:** Composite database index on `(account_number, created_at DESC)` ensures instant pagination of account history. |
+| **6. Security, Reliability & Compliance** | Immutable append-only ledger design (transactions are never deleted or overwritten—only reversed via compensating entries); enforces same-account transfer validation (`fromAccount != toAccount`) and positive transfer amount validation (`amount > 0`). |
 
 ---
 
@@ -311,12 +311,12 @@ Each microservice in **BankWise** is engineered as an autonomous bounded context
 
 | Parameter | Architectural Specification |
 | :--- | :--- |
-| **1. Primary Purpose & Key Responsibilities** | Asynchronous event consumer that dispatches real-time email/SMS alerts upon customer onboarding (`CustomerCreatedEvent`) or completed fund transfers (`TransactionCompletedEvent`), and persists compliance audit logs. |
-| **2. Measuring Success (KPIs)** | • Event-to-email dispatch latency: **$< 3\text{ seconds}$**<br>• Kafka consumer lag: **$< 100\text{ messages}$**<br>• Delivery retry recovery rate: **$99.9\%$** |
-| **3. Data Flow, Response Times & Failure Impact** | **Flow:** `Kafka Topic (bankwise.transactions) -> NotificationConsumer -> Render Thymeleaf HTML Template -> Dispatch via SMTP/SMS -> On failure, route to Dead Letter Topic (DLT)`.<br>**Target Response Time:** Async ($500\text{ ms – }2\text{ s}$).<br>**Failure Impact:** **Zero impact** on core banking transactions—transfers succeed in `Account` & `Transaction` services even if the email server is temporarily down. |
-| **4. Technologies, Advantages & Limitations** | **Tech:** Spring Kafka, JavaMailSender / SendGrid SDK, Thymeleaf, Dead Letter Queues (DLQ).<br>**Advantages:** Complete temporal decoupling between critical money movement and slow third-party SMTP/SMS providers.<br>**Limitations:** Requires consumer-side idempotency (tracking `eventId`) to prevent sending duplicate emails on Kafka consumer rebalance. |
-| **5. Scalability & Performance Targets** | Scales via Kafka consumer group partitions (e.g., 6 partitions = 6 parallel consumer instances) handling **$5,000+$ alerts/min**. |
-| **6. Security, Reliability & Compliance** | Strips full account numbers in external emails/SMS (masking as `XXXXXX0001`), enforces TLS for SMTP relay, and retains immutable audit logs for regulatory inspection. |
+| **1. Primary Purpose & Key Responsibilities** | Listens asynchronously to domain events (`CustomerCreatedEvent`, `TransactionCompletedEvent`) from Apache Kafka to send real-time email/SMS debit & credit alerts to customers and write immutable compliance audit logs. |
+| **2. Measuring Success (KPIs)** | • Event consumption to email dispatch latency: **$< 2\text{ seconds}$**<br>• Kafka consumer lag: **$< 50\text{ messages}$**<br>• Dead-Letter Queue (DLQ) recovery rate: **$100\%$** |
+| **3. Data Flow, Response Times & Failure Impact** | **Flow:** Consume JSON payload from `bankwise.transactions` topic $\rightarrow$ Check `eventId` deduplication table $\rightarrow$ Render HTML receipt template $\rightarrow$ Dispatch via SMTP/SMS gateway.<br>**Response Time:** Asynchronous ($200\text{ ms} - 1.5\text{ s}$ background execution).<br>**Failure Impact:** **Minimal (Zero impact on core banking)** — Transfers still complete immediately even if the external SMTP provider is down; failed messages retry via Kafka DLQ. |
+| **4. Technologies, Advantages & Limitations** | **Tech:** Spring Kafka, Spring Boot Mail, Thymeleaf templates, Resilience4j Retry.<br>**Advantages:** Completely decouples slow third-party I/O from critical synchronous transfer paths.<br>**Limitations:** Eventual delivery guarantees require consumer-side idempotency checks. |
+| **5. Scalability & Performance Targets** | **Target:** $10,000+$ events/min.<br>**Scaling:** Partitioned Kafka consumer groups scaling horizontally up to partition count. |
+| **6. Security, Reliability & Compliance** | Masks sensitive account numbers (`XXXXXX0001`) in outbound emails/SMS; retains tamper-evident audit logs for 7 years per banking regulatory mandates. |
 
 ---
 
@@ -324,37 +324,38 @@ Each microservice in **BankWise** is engineered as an autonomous bounded context
 
 ### 5.1 Angular Bootstrap & Module Architecture
 
-When a Relationship Manager opens `http://localhost:4200`, the Angular application initializes through a structured modular pipeline:
+When a user or Relationship Manager navigates to `http://localhost:4200`, the Angular application initializes through a structured modular pipeline:
 
-1. **Application Bootstrap (`main.ts` $\rightarrow$ `AppModule` / `AppConfig`):**
-   * Angular bootstraps the root component, initializes `HttpClient` with global HTTP Interceptors, and resolves the initial route to the **Banking Operations Dashboard**.
-2. **Core Module (`CoreModule`):**
-   * **Singleton Services:** Houses `AuthInterceptor` (attaches `Authorization: Bearer <JWT>` and `X-Correlation-ID` headers to every outgoing request) and `ErrorInterceptor` (catches `400/401/403/500` backend exceptions and renders clean user toast alerts).
-3. **Shared Module (`SharedModule`):**
-   * **Reusable UI Pipes & Directives:** Contains currency formatting pipes (`INR` / `₹207,000.00`), status badge components (`ACTIVE`), and form validation helpers.
-4. **Dashboard & Operations Feature Module (`BankingOperationsModule`):**
-   * **`DashboardComponent` (Smart Container):** On `ngOnInit()` (and whenever **Refresh data** is clicked), uses RxJS `forkJoin` to execute parallel HTTP `GET` calls to fetch customers, accounts, and recent transactions, computing the top-level KPI cards (`Total customers`, `Active accounts`, `Transactions`, `Portfolio balance`).
-   * **`CustomerDirectoryComponent`:** Renders the paginated/filtered customer table (`CIF10001`, `CIF10002`) and manages the reactive **Add customer** form (`fullName`, `email`). On submission, sends a `POST` request and emits an event to refresh the parent dashboard state.
-   * **`AccountsOverviewComponent`:** Displays all active accounts (`1000000001`, `1000000002`) with balances and account types (`SAVINGS`, `CURRENT`). Clicking **History** emits the selected `accountNumber` to the `TransactionHistoryComponent`.
-   * **`InternalTransferComponent`:** Manages the reactive transfer form (`fromAccount`, `toAccount`, `amount`, `description`), enforces client-side validation (`fromAccount !== toAccount`, `amount > 0`), generates a UUID `X-Idempotency-Key`, and calls `TransactionApiService.submitTransfer()`. Upon `201 Created`, it triggers a reactive state refresh so account balances (`₹124,000.00` & `₹83,000.00`) and transaction history update immediately without a browser reload.
-   * **`TransactionHistoryComponent`:** Subscribes to the selected account stream (`switchMap`), cancels any in-flight stale requests if the user clicks rapidly between accounts, and renders credit (`+₹125,000.00`) vs. debit (`-₹1,000.00`) entries with transaction IDs (`TXN-D17FB1BF-695`).
+1. **`main.ts` & `AppModule` (Root Bootstrap):**
+   * Bootstraps the root `AppComponent` and registers global HTTP interceptors (`AuthInterceptor` for attaching `Bearer <JWT>` and `ErrorInterceptor` for unified toast alerts).
+2. **`CoreModule` (Singleton Infrastructure):**
+   * Houses singleton services (`AuthService`, `CustomerApiService`, `AccountApiService`, `TransferApiService`) using `providedIn: 'root'`, plus route guards (`AuthGuard`) to protect the Relationship Manager dashboard.
+3. **`SharedModule` (Reusable UI Primitives):**
+   * Provides currency formatting pipes (`INR` / `₹` formatting with two decimal precision), status badge components (`ACTIVE` green pill badges), and reusable card/table wrappers.
+4. **`DashboardModule` / Feature Components (Banking Operations Workspace):**
+   * **`DashboardHeaderComponent`:** Displays the `BankWise Retail Banking Portal` branding, active role badge (`RM — Relationship Manager`), personalized greeting, and the **Refresh data** trigger.
+   * **`PortfolioKpiComponent`:** Uses RxJS `forkJoin` on `ngOnInit()` to fetch customers, accounts, and transactions in parallel—computing **Total Customers**, **Active Accounts**, **Recorded Transactions**, and **Portfolio Balance (`₹207,000.00`)**.
+   * **`CustomerDirectoryComponent`:** Renders the searchable/scrollable CIF directory (`CIF10001`, `CIF10002`) and binds a reactive form (`fullName`, `email`) to the **Add customer** workflow.
+   * **`AccountsLedgerComponent`:** Displays all active accounts (`1000000001`, `1000000002`), account types (`SAVINGS`, `CURRENT`), live balances, and emits an `onSelectHistory(accountNumber)` event when **History** is clicked.
+   * **`InternalTransferComponent`:** Manages the reactive transfer form (`fromAccount`, `toAccount`, `amount`, `description`), disables self-transfers, attaches a UUID `X-Idempotency-Key` header, and emits a `transferSuccess` event upon `200 OK` to refresh KPI cards, account balances, and active transaction history simultaneously.
+   * **`TransactionHistoryComponent`:** Subscribes to the selected account number and renders chronological ledger items with color-coded debit (`-₹1,000.00` in red) and credit (`+₹125,000.00` in green) indicators, transaction reference IDs (`TXN-D17FB1BF-695`), and formatted timestamps.
 
 ---
 
 ### 5.2 Comprehensive Endpoint Mapping & Business Use Cases
 
-Every API call from Angular routes through the **Spring Cloud API Gateway (`http://localhost:8080`)** to its target Spring Boot microservice:
+All requests from Angular (`localhost:4200`) flow through the **Spring Cloud API Gateway (`localhost:8080`)** to their respective downstream Spring Boot microservices:
 
-| Angular Module / Component | Triggering UI Action / Scenario | HTTP Method & Gateway Endpoint | Target Spring Boot Microservice & Controller | Backend Business Logic & Database Effect |
-| :--- | :--- | :--- | :--- | :--- |
-| **Auth Module** (`LoginComponent`) | Relationship Manager logs into the Retail Banking Portal | `POST /api/v1/auth/login` | `auth-service` (`AuthController`) | Validates credentials, generates signed RS256 JWT, and returns user profile (`Relationship Manager`). |
-| **Dashboard Module** (`DashboardComponent`) | Initial page load (`ngOnInit`) or clicking **Refresh data** | `GET /api/v1/dashboard/summary` *(or parallel `GET`s below)* | `api-gateway` / `account-service` | Aggregates total customers (`2`), active accounts (`2`), total transactions (`2`), and portfolio balance (`₹207,000.00`). |
-| **Customer Directory** (`CustomerDirectoryComponent`) | Loading the **Customer directory** table on startup | `GET /api/v1/customers` | `customer-service` (`CustomerController`) | Queries `customer_db` and returns all registered CIF profiles (`CIF10001`, `CIF10002`) with KYC `ACTIVE` status. |
-| **Customer Directory** (`CustomerDirectoryComponent`) | Entering name & email and clicking **Add customer** | `POST /api/v1/customers` | `customer-service` (`CustomerController`) | Validates unique email, generates next sequential CIF (`CIF10003`), persists customer, and publishes `CustomerCreatedEvent`. |
-| **Accounts Module** (`AccountsOverviewComponent`) | Loading the **Accounts** overview & populating transfer dropdowns | `GET /api/v1/accounts` | `account-service` (`AccountController`) | Fetches all accounts (`1000000001`, `1000000002`), account types (`SAVINGS`/`CURRENT`), balances, and owner names. |
-| **Internal Transfer** (`InternalTransferComponent`) | Selecting source/destination accounts, entering `₹1,000.00`, and clicking **Submit transfer** | `POST /api/v1/transactions/transfer` | `transaction-service` (`TransactionController`) $\rightarrow$ `account-service` | Checks `X-Idempotency-Key` in Redis, acquires pessimistic locks on both accounts, atomically debits `1000000001` (`-₹1,000`) and credits `1000000002` (`+₹1,000`), records `TXN-D17FB1BF-695`, and emits Kafka event. |
-| **Transaction History** (`TransactionHistoryComponent`) | Clicking **History** on account `1000000001` | `GET /api/v1/transactions/account/{accountNumber}` | `transaction-service` (`TransactionController`) | Retrieves chronological ledger entries (`TXN-D17FB1BF-695`, `TXN-OPEN-1001`) ordered by `timestamp DESC` for the selected account. |
-| **Account Administration** (`AccountsOverviewComponent`) | Creating a new Savings/Current account for an existing CIF | `POST /api/v1/accounts` | `account-service` (`AccountController`) | Generates a unique 10-digit account number, credits opening deposit, and logs an `Opening balance` (`TXN-OPEN-XXXX`) transaction. |
+| Angular Module / Component | HTTP Method & Gateway Endpoint | Target Spring Boot Microservice | Business Scenario & End-to-End Execution Flow |
+| :--- | :--- | :--- | :--- |
+| **`AuthModule`** (`LoginComponent`) | `POST /api/v1/auth/login` | `auth-service` | Authenticates the Relationship Manager (`RM`), issues an RS256 JWT access token, and unlocks the Retail Banking Portal. |
+| **`DashboardModule`** (`ngOnInit` & `Refresh data`) | `GET /api/v1/dashboard/summary` *(or parallel `GET` calls)* | `account-service` & `customer-service` | Hydrates the 4 top KPI cards (**Total Customers**, **Active Accounts**, **Transactions**, and **Portfolio Balance `₹207,000.00`**) on page load or manual refresh. |
+| **`CustomerDirectoryComponent`** | `GET /api/v1/customers` | `customer-service` | Populates the **Customer directory** table (`CIF10001 — Aarav Sharma`, `CIF10002 — Diya Iyer`) with KYC `ACTIVE` badges. |
+| **`CustomerDirectoryComponent`** (`Add customer` button) | `POST /api/v1/customers` | `customer-service` | Validates `fullName` and `email`, auto-generates the next sequential `CIF` ID (e.g., `CIF10003`), persists the customer, and updates the directory & Total Customers KPI. |
+| **`AccountsLedgerComponent`** | `GET /api/v1/accounts` | `account-service` | Fetches all retail accounts (`1000000001`, `1000000002`), customer mappings, account types (`SAVINGS`/`CURRENT`), and live INR balances. |
+| **`InternalTransferComponent`** (`Submit transfer` button) | `POST /api/v1/transfers/internal` | `transaction-service` $\rightarrow$ `account-service` | Executes an atomic fund transfer (e.g., `₹1,000.00` from `1000000001` to `1000000002`). Acquires pessimistic DB locks on both accounts, updates both balances atomically, generates `TXN-D17FB1BF-695`, and triggers UI refresh. |
+| **`TransactionHistoryComponent`** (`History` link click) | `GET /api/v1/transactions/account/{accountNumber}` | `transaction-service` | Queries chronological debit/credit ledger entries for the selected account (e.g., `1000000001`), returning `TXN-D17FB1BF-695 (-₹1,000.00)` and `TXN-OPEN-1001 (+₹125,000.00)`. |
+| **`AccountManagement`** (Onboarding Extension) | `POST /api/v1/accounts` | `account-service` | Opens a new `SAVINGS` or `CURRENT` account linked to an existing `CIF` number with an initial opening balance entry (`TXN-OPEN-...`). |
 
 ---
 
@@ -362,101 +363,96 @@ Every API call from Angular routes through the **Spring Cloud API Gateway (`http
 
 ### 6.1 Core Java & Spring Framework Design Patterns
 
-1. **Strategy & Factory Pattern (`TransferStrategy` & `TransferStrategyFactory`):**
-   * *Where:* `transaction-service`.
-   * *Why:* Decouples internal account-to-account transfers from external NEFT/IMPS transfers. Adding a new payment rail (e.g., UPI) requires adding a new `@Component` implementing `TransferStrategy` without modifying existing controller or orchestrator code (Open/Closed Principle).
-2. **Builder Pattern (`@Builder` via Lombok):**
-   * *Where:* Domain entities (`TransactionEntity`, `AccountEntity`) and API response DTOs.
-   * *Why:* Guarantees immutable, readable object construction for complex financial records with many optional metadata fields.
-3. **Data Transfer Object (DTO) & Mapper Pattern (`MapStruct`):**
-   * *Where:* Controller-to-Service boundaries across all services.
-   * *Why:* Prevents exposing internal JPA entities (and sensitive fields like internal version locks or password hashes) directly in REST JSON payloads, while avoiding Hibernate `LazyInitializationException`.
+1. **Strategy Pattern (`TransferStrategy`):**
+   * Encapsulates different transfer algorithms (`InternalTransferStrategy`, `ExternalNeftTransferStrategy`) behind a common interface, allowing new payment rails (e.g., UPI/IMPS) to be added without modifying controller or orchestrator logic (Open/Closed Principle).
+2. **Factory Pattern (`TransferStrategyFactory`):**
+   * Dynamically resolves the appropriate `TransferStrategy` bean at runtime from Spring's `ApplicationContext` based on the incoming transfer type.
+3. **Builder Pattern (Lombok `@Builder` on DTOs & Entities):**
+   * Constructs immutable, readable `TransferRequestDTO`, `TransactionResponseDTO`, and domain entities without telescoping constructors.
 4. **Template Method Pattern (`JdbcTemplate` / `RestTemplate` / `TransactionTemplate`):**
-   * *Where:* Spring Data JPA repositories and programmatic transaction boundaries.
-   * *Why:* Encapsulates boilerplate connection acquisition, commit/rollback lifecycle, and exception translation.
-5. **Proxy Pattern (Spring AOP `@Transactional`, `@FeignClient`, Resilience4j):**
-   * *Where:* Service layer methods and inter-service HTTP clients.
-   * *Why:* Dynamically wraps business methods with ACID transaction management, circuit-breaker metrics, and retry logic without polluting business code.
+   * Leverages Spring's programmatic transaction and data-access templates to standardize connection acquisition, exception translation, and transaction commit/rollback lifecycles.
+5. **Proxy & Decorator Pattern (`@Transactional`, `@Cacheable`, `@CircuitBreaker`):**
+   * Spring AOP creates dynamic proxies around service beans to transparently inject database transaction boundaries, Redis caching, and Resilience4j fault tolerance without polluting business logic.
+6. **DTO (Data Transfer Object) & Mapper Pattern:**
+   * Strictly decouples internal JPA persistence entities from external REST JSON contracts, preventing over-posting vulnerabilities and lazy-loading serialization errors.
 
 ### 6.2 Microservices & Distributed System Patterns
 
-1. **API Gateway & Backend-for-Frontend (BFF) Routing Pattern:**
-   * Single entry point (`Spring Cloud Gateway`) handling cross-cutting authentication, CORS, and routing so the Angular SPA never needs to know internal microservice ports.
+1. **API Gateway Pattern (`Spring Cloud Gateway`):**
+   * Centralizes cross-cutting concerns (authentication, rate limiting, CORS, routing) at the edge.
 2. **Database-per-Service Pattern:**
-   * Each microservice (`auth`, `customer`, `account`, `transaction`) owns its private schema, preventing tight database-level coupling and enabling independent schema migrations (Flyway/Liquibase).
-3. **Orchestration-Based Saga Pattern:**
-   * `transaction-service` coordinates multi-step fund transfers across `account-service`, ensuring deterministic rollback/compensation if any step fails.
-4. **Transactional Outbox Pattern:**
-   * Saves domain events (`TransactionCompletedEvent`) in an `outbox` table within the *same local ACID transaction* as the ledger entry, guaranteeing that Kafka messages are never lost even if the broker experiences transient downtime.
-5. **Circuit Breaker, Bulkhead & Retry Pattern (Resilience4j):**
-   * Protects `transaction-service` and `api-gateway` from cascading failures when a downstream service slows down.
-6. **Idempotent Receiver Pattern:**
-   * Uses a client-generated `X-Idempotency-Key` stored in Redis to guarantee that duplicate network retries of a `₹1,000.00` transfer execute the financial debit **exactly once**.
+   * Each microservice (`customer-service`, `account-service`, `transaction-service`) owns its private schema, eliminating tight database-level coupling and enabling independent schema migrations.
+3. **Orchestration-Based Saga Pattern (`TransferSagaOrchestrator`):**
+   * Coordinates multi-step fund transfers across `transaction-service` and `account-service` with deterministic state transitions (`PENDING` $\rightarrow$ `COMPLETED` / `FAILED`) and compensating rollbacks on failure.
+4. **Idempotent Receiver Pattern (`X-Idempotency-Key` + Redis):**
+   * Prevents accidental double-debits if an Angular client or mobile network retries a `POST /api/v1/transfers/internal` request due to a timeout.
+5. **Circuit Breaker & Bulkhead Pattern (`Resilience4j`):**
+   * Isolates thread pools and trips open if a downstream service (`account-service`) experiences latency spikes, failing fast with graceful error responses instead of cascading failures.
+6. **Transactional Outbox Pattern:**
+   * Guarantees atomic consistency between writing a transaction to PostgreSQL and publishing a `TransactionCompletedEvent` to Kafka—eliminating dual-write data loss.
 
 ---
 
 ## 7. Technical Interview Pitch Guide (How to Impress Your Interviewer)
 
-When presenting **BankWise** in a Full-Stack Java / Angular / Microservices interview, structure your explanation using this high-impact **4-Minute Architectural Pitch**:
+When presenting **BankWise** in a Full-Stack Java / Angular or System Design interview, structure your explanation using this **3-Minute Executive Pitch** followed by deep-dive talking points:
 
-### 🎯 Step 1: The 30-Second Elevator Pitch (Business + Tech)
-> *"I built **BankWise**, a full-stack Retail Banking Portal using **Angular** on the frontend and **Spring Boot / Spring Cloud Microservices** on the backend. It allows Relationship Managers to onboard customers with unique CIF IDs, manage Savings and Current accounts, execute atomic internal fund transfers, and audit real-time transaction ledgers."*
+### 🎯 Step 1: The 30-Second Elevator Pitch
+> *"I built **BankWise**, a full-stack retail banking operations portal using **Angular** on the frontend and **Spring Boot / Spring Cloud microservices** on the backend. It allows Relationship Managers to onboard customers with auto-generated CIF IDs, manage Savings and Current accounts, execute atomic internal fund transfers, and audit real-time double-entry transaction ledgers. My primary engineering focus was financial data integrity—ensuring zero race conditions, zero duplicate transfers, and full end-to-end observability."*
 
-### 🏗️ Step 2: Walk Through the Architecture (Frontend $\rightarrow$ Gateway $\rightarrow$ Services)
-> *"On the frontend, I designed modular Angular components with RxJS (`forkJoin` and `switchMap`) to hydrate KPI cards—such as Total Customers, Active Accounts, and Portfolio Balance—in parallel, alongside an HTTP Interceptor that injects JWTs and correlation IDs. All requests enter through **Spring Cloud API Gateway**, which handles JWT verification, rate limiting, and dynamic service discovery via **Netflix Eureka**."*
+### 🏗️ Step 2: Highlighting Backend Financial Engineering (The "Wow" Factors)
+* **How I Prevented Race Conditions & Double-Spending:**
+  * *"In banking, two simultaneous transfers from the same account can cause a lost-update race condition. I solved this in `account-service` using **JPA Pessimistic Write Locking (`SELECT ... FOR UPDATE`)** combined with **`BigDecimal`** precision arithmetic. Furthermore, to prevent deadlocks when Account A transfers to Account B at the exact same millisecond Account B transfers to Account A, I acquire database locks in deterministic ascending order of account numbers."*
+* **How I Handled Network Retries (Idempotency):**
+  * *"If a user double-clicks 'Submit transfer' or the network drops mid-request, Angular sends a unique `X-Idempotency-Key` UUID header. The backend checks Redis before executing—if the key exists, it returns the cached transaction receipt (`TXN-D17FB1BF-695`) instead of debiting the customer twice."*
+* **How I Ensured Atomic Consistency Across Microservices:**
+  * *"When a ₹1,000 transfer executes, both the debit on `1000000001` and credit on `1000000002` execute atomically inside a single ACID boundary, while `transaction-service` records immutable ledger entries and uses the **Transactional Outbox Pattern** to reliably publish events to Kafka for email/SMS notifications."*
 
-### 💡 Step 3: Highlight the Hardest Engineering Problems You Solved (The "Senior Engineer" Differentiator)
-Interviewers love hearing how you handled **concurrency, consistency, and failure**:
-1. **Preventing Race Conditions & Double-Spending:**
-   > *"In banking, two simultaneous transfers from the same account can cause a lost-update race condition. In `account-service`, I used **Pessimistic Locking (`SELECT ... FOR UPDATE`)** ordered deterministically by Account ID to prevent deadlocks, and used `BigDecimal` instead of `double` for exact financial precision."*
-2. **Idempotency on Network Retries:**
-   > *"If a user clicks 'Submit transfer' and the network drops before receiving the response, retrying shouldn't debit their account twice. I implemented an **Idempotency Interceptor backed by Redis** using an `X-Idempotency-Key` header so duplicate requests safely return the original `TXN` receipt."*
-3. **Distributed Consistency (Saga + Transactional Outbox):**
-   > *"Because `transaction-service` and `account-service` have separate databases, I used an **Orchestrated Saga** over OpenFeign wrapped in a **Resilience4j Circuit Breaker**, paired with the **Transactional Outbox pattern** to publish `TransactionCompletedEvent` messages reliably to Kafka for email/SMS notifications."*
+### 💻 Step 3: Highlighting Frontend Angular Architecture
+* **Reactive State Synchronization:**
+  * *"On the Angular side (`localhost:4200`), I avoided sequential API waterfalls by using RxJS `forkJoin` to load customers, accounts, and KPI metrics in parallel. When an RM submits an internal transfer, the reactive form validates that source and destination accounts differ and the amount is positive, submits the payload via a centralized HTTP Interceptor, and automatically triggers a state refresh so the KPI Portfolio Balance, Accounts Table, and Transaction History panel update seamlessly in real time."*
 
-### 🔥 Step 4: Anticipated Interview Follow-Up Questions & Crisp Answers
-* **Q: How does Angular stay in sync after a fund transfer?**
-  * **A:** *"When `POST /api/v1/transactions/transfer` returns `201 Created`, the transfer component emits an event that triggers a reactive refresh of both the Accounts table (updating balances atomically from `₹125,000` to `₹124,000`) and the selected account's Transaction History ledger without a full page reload."*
-* **Q: What happens if `notification-service` goes down during a transfer?**
-  * **A:** *"Nothing breaks for the customer. Notifications are completely decoupled via Kafka, so the transfer commits atomically and the notification event waits safely in the broker (or Dead Letter Topic) until `notification-service` recovers."*
+### ❓ Anticipated Interview Follow-Up Questions & Crisp Answers
+* **Q: Why use `BigDecimal` instead of `double` for account balances?**
+  * **A:** IEEE 754 floating-point types (`double`/`float`) cannot accurately represent base-10 fractions like `0.1`, leading to cumulative rounding errors in financial ledgers. `BigDecimal` with `RoundingMode.HALF_EVEN` (Banker's Rounding) guarantees exact decimal arithmetic.
+* **Q: What happens if `notification-service` goes down during a fund transfer?**
+  * **A:** Nothing impacts the customer's transfer! Because notifications are decoupled via Apache Kafka, the synchronous fund transfer succeeds in $< 150\text{ ms}$, and the notification event safely waits in the Kafka topic until `notification-service` recovers.
 
 ---
 
 ## 8. Local Setup & Deployment Instructions
 
 ### Prerequisites
-* **Java 17+** & **Maven 3.8+**
-* **Node.js 18+** & **Angular CLI (`npm install -g @angular/cli`)**
-* **PostgreSQL / MySQL** & **Redis** (or **Docker Desktop**)
+* **Java:** JDK 17 or JDK 21
+* **Node.js & Angular CLI:** Node v18+ & Angular CLI v16+
+* **Build Tool:** Maven 3.9+
+* **Infrastructure (Optional via Docker):** PostgreSQL / MySQL, Redis, Apache Kafka
 
-### 1. Clone the Repository & Add Screenshots
+### Step 1: Clone the Repository
 ```bash
 git clone https://github.com/coder-stat920715/bankwise-angular-springboot.git
 cd bankwise-angular-springboot
-
-# Ensure your UI screenshots are placed in docs/screenshots/
-mkdir -p docs/screenshots
-# Copy Bank_1.JPG, Bank_2.JPG, and Bank_3.JPG into docs/screenshots/
 ```
 
-### 2. Start Backend Microservices (Spring Boot)
+### Step 2: Start Backend Spring Boot Microservices
+*(Start in order if running individually, or use Docker Compose if configured)*
 ```bash
-# Start Discovery Server, API Gateway, and Core Domain Services
-cd backend
-mvn clean install -DskipTests
+# 1. Start Discovery & Config Server (Port 8761)
+cd discovery-server && mvn spring-boot:run
 
-# Run services (or via docker-compose up -d)
-java -jar discovery-server/target/*.jar &
-java -jar api-gateway/target/*.jar &
-java -jar customer-service/target/*.jar &
-java -jar account-service/target/*.jar &
-java -jar transaction-service/target/*.jar &
+# 2. Start Core Domain Services (Customer, Account, Transaction)
+cd ../customer-service && mvn spring-boot:run
+cd ../account-service && mvn spring-boot:run
+cd ../transaction-service && mvn spring-boot:run
+
+# 3. Start API Gateway (Port 8080)
+cd ../api-gateway && mvn spring-boot:run
 ```
 
-### 3. Start Frontend Application (Angular)
+### Step 3: Start the Angular Frontend Portal
 ```bash
 cd frontend
 npm install
 ng serve --open
 ```
-Navigate to **`http://localhost:4200`** to access the **BankWise Retail Banking Portal**.
+Navigate to **`http://localhost:4200`** in your browser to access the **BankWise Retail Banking Portal**.
